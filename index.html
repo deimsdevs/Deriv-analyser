@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Tonnie's Blueprint Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05080f;--bg2:#0b0f1a;--bg3:#111827;--bg4:#1a2235;
+  --border:#1e2d45;--border2:#263550;
+  --text:#e8edf8;--text2:#7e95b8;--text3:#3d5270;
+  --accent:#00e5a0;--accent2:#00b87a;
+  --red:#ff4060;--amber:#ffb020;--blue:#4d8cff;--pink:#df5cff;
+  --mono:'Space Mono',monospace;--sans:'Syne',sans-serif;--r:8px;--rl:14px;
+}
+html,body{height:100%;background:var(--bg)}
+body{font-family:var(--sans);font-size:14px;color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.5}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+button{font-family:var(--sans)}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.hdr-icon{color:var(--accent);font-size:22px}
+.hdr-name{font-size:15px;font-weight:800;letter-spacing:.06em;color:var(--text)}
+.hdr-sub{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.04em}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.pro-chip{background:linear-gradient(135deg,#ffb020,#ff7800);color:#1a0800;font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:.1em}
+.live-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;background:var(--bg3);border:1px solid var(--border2);font-family:var(--mono);font-size:10px;color:var(--text3);transition:all .3s}
+.live-pill.on{border-color:var(--accent);color:var(--accent);background:rgba(0,229,160,.08)}
+.live-pill.err{border-color:var(--red);color:var(--red)}
+.ldot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.live-pill.on .ldot{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* SYMBOL STRIP */
+.sym-strip{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;background:var(--bg2);border-bottom:1px solid var(--border);scrollbar-width:none}
+.sym-strip::-webkit-scrollbar{display:none}
+.sym-btn{padding:5px 13px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-family:var(--mono);font-size:11px;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.sym-btn.act{border-color:var(--accent);color:var(--accent);background:rgba(0,229,160,.1)}
+
+/* BOT CONTROLS */
+.bot-ctrl{padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.ctrl-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-bottom:10px}
+.ctrl-row{display:flex;gap:8px;margin-bottom:10px}
+.ctrl-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border2);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.ctrl-btn.start{background:rgba(0,229,160,.12);color:var(--accent);border-color:var(--accent2)}
+.ctrl-btn.start:hover,.ctrl-btn.start.running{background:rgba(0,229,160,.2);box-shadow:0 0 16px rgba(0,229,160,.15)}
+.ctrl-btn.stop{background:rgba(255,64,96,.1);color:var(--red);border-color:var(--red)}
+.ctrl-btn.stop:hover{background:rgba(255,64,96,.2)}
+.ctrl-btn.deep{background:rgba(77,140,255,.1);color:var(--blue);border-color:var(--blue)}
+.ctrl-btn.deep:hover{background:rgba(77,140,255,.2)}
+.btn-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+.ctrl-btn.start.running .btn-dot{animation:blink 1s infinite}
+.status-ticker{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--r);background:var(--bg3);border:1px solid var(--border);font-family:var(--mono);font-size:11px;color:var(--text3);transition:all .3s;margin-bottom:10px}
+.status-ticker.running{color:var(--accent);border-color:rgba(0,229,160,.3);background:rgba(0,229,160,.05)}
+.status-ticker.err{color:var(--red);border-color:rgba(255,64,96,.3)}
+.mkt-row{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px;align-items:center}
+.mkt-lbl{font-size:11px;color:var(--text3);font-family:var(--mono);white-space:nowrap}
+.mkt-sel{background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:12px;padding:6px 10px;border-radius:var(--r);outline:none;cursor:pointer;width:100%}
+.mkt-sel:focus{border-color:var(--accent)}
+
+/* PRICE HERO */
+.price-hero{padding:14px 16px 10px;background:var(--bg2);border-bottom:1px solid var(--border);text-align:center}
+.price-lbl{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.price-val{font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent);letter-spacing:.04em;transition:color .3s}
+.price-val.down{color:var(--red)}
+.price-meta{font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:4px}
+.price-meta b{color:var(--accent);font-weight:700}
+
+/* DIGIT FREQUENCY */
+.freq-section{padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.sec-title{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-bottom:12px}
+.digit-grid{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:12px}
+.d-circle{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--border2);background:var(--bg3);transition:all .4s;width:48px;height:48px;flex-shrink:0}
+.d-circle.even{border-color:rgba(0,229,160,.4);background:rgba(0,229,160,.08)}
+.d-circle.odd{border-color:rgba(223,92,255,.35);background:rgba(223,92,255,.07)}
+.d-circle.hot{border-color:var(--amber);background:rgba(255,176,32,.14);box-shadow:0 0 14px rgba(255,176,32,.3);animation:hotglow 2s infinite;width:56px;height:56px}
+@keyframes hotglow{0%,100%{box-shadow:0 0 12px rgba(255,176,32,.28)}50%{box-shadow:0 0 22px rgba(255,176,32,.5)}}
+.d-num{font-family:var(--mono);font-size:16px;font-weight:700;line-height:1}
+.d-pct{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:1px}
+.d-circle.even .d-num{color:var(--accent)}
+.d-circle.odd  .d-num{color:var(--pink)}
+.d-circle.hot  .d-num{color:var(--amber)}
+.d-circle.hot  .d-pct{color:var(--amber);opacity:.8}
+.strongest-bar{padding:10px 14px;border-radius:var(--r);background:linear-gradient(90deg,rgba(255,176,32,.12),rgba(255,176,32,.04));border:1px solid rgba(255,176,32,.25)}
+.sb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sb-label{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--text3);text-transform:uppercase}
+.sb-val{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--amber)}
+.sb-pct{font-size:12px;opacity:.75;margin-left:4px}
+.sb-track{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.sb-fill{height:100%;background:linear-gradient(90deg,var(--amber),#ff8c00);border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* DEEP ANALYSIS LOADER */
+.da-loader{display:none;position:fixed;inset:0;background:rgba(5,8,15,.82);z-index:200;align-items:center;justify-content:center;opacity:0;transition:opacity .3s}
+.da-loader.show{display:flex}
+.da-loader.vis{opacity:1}
+.da-loader-box{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:32px 36px;text-align:center;min-width:240px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.da-spinner{width:44px;height:44px;border:3px solid var(--bg4);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.da-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+.da-sub{font-size:12px;color:var(--text3);font-family:var(--mono)}
+.da-step{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:12px;min-height:18px}
+
+/* RESULTS PANEL */
+.results-panel{padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.rp-hdr{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.rp-icon{font-size:18px}
+.rp-title{font-size:15px;font-weight:700;color:var(--text)}
+.rp-badge{margin-left:auto;font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:4px;background:rgba(0,229,160,.12);color:var(--accent);border:1px solid var(--accent2);letter-spacing:.06em}
+.rp-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.rp-card{border-radius:var(--rl);padding:16px 14px;text-align:center}
+.rp-card.dc{background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.3)}
+.rp-card.cc{background:rgba(77,140,255,.08);border:1px solid rgba(77,140,255,.3)}
+.rp-num{font-family:var(--mono);font-size:38px;font-weight:700;line-height:1;margin-bottom:5px}
+.rp-card.dc .rp-num{color:var(--accent)}
+.rp-card.cc .rp-num{color:var(--blue)}
+.rp-clbl{font-size:10px;color:var(--text3);letter-spacing:.04em}
+.rp-rec{text-align:center;font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.1em;padding:12px;border-radius:var(--r);margin-bottom:4px;transition:all .3s}
+.rp-rec-lbl{text-align:center;font-size:10px;color:var(--text3);letter-spacing:.06em;margin-bottom:14px}
+.rec-buy  {background:rgba(0,229,160,.12);color:var(--accent);border:1px solid var(--accent2)}
+.rec-over {background:rgba(77,140,255,.12);color:var(--blue);border:1px solid var(--blue)}
+.rec-under{background:rgba(255,176,32,.12);color:var(--amber);border:1px solid var(--amber)}
+.rec-odd  {background:rgba(223,92,255,.12);color:var(--pink);border:1px solid var(--pink)}
+.rec-skip {background:var(--bg3);color:var(--text3);border:1px solid var(--border2)}
+.rp-block{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.rp-sec{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.06em;margin-bottom:8px}
+.rp-prow{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:5px;font-family:var(--mono)}
+.rp-prow:last-child{margin-bottom:0}
+.rp-pval{color:var(--text);font-weight:700}
+.rp-arow{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:var(--mono);font-size:12px}
+.rp-arow:last-child{margin-bottom:0}
+.rp-ad{color:var(--text2);width:60px;flex-shrink:0}
+.rp-abw{flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.rp-ab{height:100%;background:linear-gradient(90deg,var(--blue),var(--accent));border-radius:3px;transition:width .6s}
+.rp-ap{color:var(--text3);width:36px;text-align:right;flex-shrink:0}
+.copy-btn{width:100%;padding:13px;border-radius:var(--r);background:linear-gradient(135deg,rgba(0,229,160,.18),rgba(0,184,122,.12));border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:8px}
+.copy-btn:hover{background:rgba(0,229,160,.28);box-shadow:0 0 20px rgba(0,229,160,.2)}
+.copy-btn:active{transform:scale(.98)}
+
+/* TRACKER */
+.tracker-sec{padding:14px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.tmetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tmc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 8px;text-align:center}
+.tml{font-size:9px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono);margin-bottom:5px}
+.tmv{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--text)}
+.tmv.g{color:var(--accent)}.tmv.r{color:var(--red)}
+.stake-row{display:flex;gap:8px;margin-bottom:10px}
+.sinp{flex:1;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:8px 12px;border-radius:var(--r);outline:none}
+.sinp:focus{border-color:var(--accent)}
+.log-btns{display:flex;gap:8px;margin-bottom:12px}
+.lbtn{flex:1;padding:10px;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;border:1px solid}
+.lbtn.win{background:rgba(0,229,160,.12);color:var(--accent);border-color:var(--accent2)}
+.lbtn.loss{background:rgba(255,64,96,.1);color:var(--red);border-color:var(--red)}
+.lbtn:hover{opacity:.85;transform:translateY(-1px)}
+.trade-log{max-height:180px;overflow-y:auto}
+.trow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.trow:last-child{border-bottom:none}
+.ttime{font-family:var(--mono);font-size:10px;color:var(--text3);width:54px}
+.tmkt{color:var(--text2)}
+.tres{font-family:var(--mono);font-size:11px;font-weight:700}
+.tpnl{font-family:var(--mono);font-size:12px}
+.g{color:var(--accent)}.r{color:var(--red)}
+
+/* TAPE */
+.tape-sec{padding:12px 16px 16px;background:var(--bg2)}
+.tape{display:flex;flex-wrap:wrap;gap:4px}
+.tb{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:700;flex-shrink:0}
+.te{background:rgba(0,229,160,.1);color:var(--accent);border:1px solid rgba(0,229,160,.2)}
+.to{background:rgba(223,92,255,.1);color:var(--pink);border:1px solid rgba(223,92,255,.2)}
+
+/* LOADER */
+.da-loader{display:none;position:fixed;inset:0;background:rgba(5,8,15,.82);z-index:200;align-items:center;justify-content:center;opacity:0;transition:opacity .3s}
+.da-loader.show{display:flex}.da-loader.vis{opacity:1}
+.da-box{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:32px 36px;text-align:center;min-width:240px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.da-spin{width:44px;height:44px;border:3px solid var(--bg4);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+.da-ttl{font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+.da-sub{font-size:12px;color:var(--text3);font-family:var(--mono)}
+.da-stp{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:12px;min-height:18px;transition:opacity .2s}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:12px 20px;font-family:var(--mono);font-size:12px;color:var(--text);z-index:300;transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--accent);color:var(--accent)}
+.toast.err{border-color:var(--red);color:var(--red)}
+
+.empty-msg{color:var(--text3);font-size:12px;text-align:center;padding:14px 0;font-family:var(--mono)}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="hdr-logo">
+      <span class="hdr-icon">◈</span>
+      <div>
+        <div class="hdr-name">TONNIE'S BLUEPRINT</div>
+        <div class="hdr-sub">Auto Analysis Bot</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="pro-chip">PRO</div>
+      <div class="live-pill" id="live-pill">
+        <div class="ldot"></div>
+        <span id="live-txt">OFFLINE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- SYMBOL STRIP -->
+  <div class="sym-strip" id="sym-strip">
+    <button class="sym-btn act" data-sym="1HZ10V">Vol 10(1s)</button>
+    <button class="sym-btn" data-sym="1HZ100V">Vol 100(1s)</button>
+    <button class="sym-btn" data-sym="R_10">Vol 10</button>
+    <button class="sym-btn" data-sym="R_25">Vol 25</button>
+    <button class="sym-btn" data-sym="R_50">Vol 50</button>
+    <button class="sym-btn" data-sym="R_75">Vol 75</button>
+    <button class="sym-btn" data-sym="R_100">Vol 100</button>
+  </div>
+
+  <!-- BOT CONTROLS -->
+  <div class="bot-ctrl">
+    <div class="ctrl-label">⚡ Analysis Controls</div>
+    <div class="ctrl-row">
+      <button class="ctrl-btn start" id="btn-start" onclick="Bot.start()">
+        <div class="btn-dot"></div> Start Analysis
+      </button>
+      <button class="ctrl-btn stop" onclick="Bot.stop()">
+        <div class="btn-dot" style="background:var(--red)"></div> Stop
+      </button>
+      <button class="ctrl-btn deep" onclick="Bot.deepNow()">🔮 Deep</button>
+    </div>
+    <div class="status-ticker" id="s-ticker">
+      <span id="ticker-icon">⏸</span>&nbsp;
+      <span id="ticker-txt">Idle — press Start Analysis</span>
+    </div>
+    <div class="mkt-row">
+      <span class="mkt-lbl">Market:</span>
+      <select class="mkt-sel" id="mkt-sel">
+        <option value="matches">Matches</option>
+        <option value="differs">Differs</option>
+        <option value="over">Over 5</option>
+        <option value="under">Under 5</option>
+        <option value="even">Even</option>
+        <option value="odd">Odd</option>
+      </select>
+      <span class="mkt-lbl">Every:</span>
+      <select class="mkt-sel" id="iv-sel">
+        <option value="15">15s</option>
+        <option value="30" selected>30s</option>
+        <option value="60">60s</option>
+        <option value="120">2min</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- PRICE HERO -->
+  <div class="price-hero">
+    <div class="price-lbl">Last Price</div>
+    <div class="price-val" id="price-val">—</div>
+    <div class="price-meta">Current Digit: <b id="cur-d">—</b> &nbsp;|&nbsp; Total Ticks: <b id="tick-n">0</b></div>
+  </div>
+
+  <!-- DIGIT FREQUENCY -->
+  <div class="freq-section">
+    <div class="sec-title">Digit Frequency Analysis</div>
+    <div class="digit-grid" id="digit-grid"></div>
+    <div class="strongest-bar" id="sbar" style="display:none">
+      <div class="sb-top">
+        <span class="sb-label">Strongest Digit</span>
+        <span class="sb-val" id="sb-v">—</span>
+      </div>
+      <div class="sb-track"><div class="sb-fill" id="sb-f" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- DEEP RESULTS -->
+  <div class="results-panel" id="results-panel" style="display:none">
+    <div class="rp-hdr">
+      <span class="rp-icon">🔮</span>
+      <span class="rp-title">Deep Analysis Results</span>
+      <span class="rp-badge" id="rp-badge">LIVE</span>
+    </div>
+    <div class="rp-top">
+      <div class="rp-card dc">
+        <div class="rp-num" id="rp-digit">—</div>
+        <div class="rp-clbl">Predicted Next Digit</div>
+      </div>
+      <div class="rp-card cc">
+        <div class="rp-num" id="rp-conf">—</div>
+        <div class="rp-clbl">Confidence Level</div>
+      </div>
+    </div>
+    <div class="rp-rec" id="rp-rec">—</div>
+    <div class="rp-rec-lbl">Trading Recommendation</div>
+    <div class="rp-block">
+      <div class="rp-sec">Pattern Analysis:</div>
+      <div class="rp-prow"><span>• Pattern Volatility</span><span class="rp-pval" id="rp-vol">—</span></div>
+      <div class="rp-prow"><span>• Sequence Repetitions</span><span class="rp-pval" id="rp-rep">—</span></div>
+      <div class="rp-prow"><span>• Total Patterns Found</span><span class="rp-pval" id="rp-tot">—</span></div>
+    </div>
+    <div class="rp-block">
+      <div class="rp-sec">Alternative Predictions:</div>
+      <div id="rp-alts"></div>
+    </div>
+    <button class="copy-btn" onclick="Bot.copyDigit()">
+      📋 Copy Digit <span id="copy-lbl">?</span> — Enter in Deriv
+    </button>
+  </div>
+
+  <!-- TRACKER -->
+  <div class="tracker-sec">
+    <div class="sec-title">Trade Tracker</div>
+    <div class="tmetrics">
+      <div class="tmc"><div class="tml">Trades</div><div class="tmv" id="tr-n">0</div></div>
+      <div class="tmc"><div class="tml">Win %</div><div class="tmv" id="tr-w">—</div></div>
+      <div class="tmc"><div class="tml">P&L</div><div class="tmv" id="tr-p">0.00</div></div>
+      <div class="tmc"><div class="tml">Streak</div><div class="tmv" id="tr-s">0</div></div>
+    </div>
+    <div class="stake-row">
+      <input class="sinp" type="number" id="stake" value="1" min="0.01" step="0.01" placeholder="Stake $"/>
+      <input class="sinp" type="number" id="payout" value="0" min="0" step="0.01" placeholder="Payout $"/>
+    </div>
+    <div class="log-btns">
+      <button class="lbtn win" onclick="Tracker.log('win')">✓ Win</button>
+      <button class="lbtn loss" onclick="Tracker.log('loss')">✗ Loss</button>
+    </div>
+    <div class="trade-log" id="tlog"><div class="empty-msg">No trades logged yet</div></div>
+  </div>
+
+  <!-- TAPE -->
+  <div class="tape-sec">
+    <div class="sec-title" style="margin-bottom:8px">Last 40 Digits</div>
+    <div class="tape" id="tape"><div class="empty-msg">Waiting for live ticks...</div></div>
+  </div>
+
+</div>
+
+<!-- LOADER OVERLAY -->
+<div class="da-loader" id="da-loader">
+  <div class="da-box">
+    <div class="da-spin"></div>
+    <div class="da-ttl">Deep Analysis Running</div>
+    <div class="da-sub">Performing advanced pattern recognition...</div>
+    <div class="da-stp" id="da-stp"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── CONFIG ── */
+const WS_URL='wss://ws.binaryws.com/websockets/v3?app_id=1089';
+const MAX_DIGITS=500;
+
+/* ── STATE ── */
+const S={
+  digits:[],prices:[],ticks:0,
+  symbol:'1HZ10V',running:false,
+  ws:null,countdownId:null,runSec:0,nextSec:30,
+  lastResult:null,
+};
+
+/* ── UTILS ── */
+const $=id=>document.getElementById(id);
+const set=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+function toast(msg,type='ok'){
+  const t=$('toast');t.textContent=msg;
+  t.className='toast '+type;void t.offsetWidth;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);
+}
+function setLive(st){
+  const p=$('live-pill'),tx=$('live-txt');
+  p.className='live-pill'+(st?' '+st:'');
+  tx.textContent={on:'LIVE',err:'ERROR','':'OFFLINE'}[st]??'OFFLINE';
+}
+function setStatus(msg,cls=''){
+  const s=$('s-ticker');s.className='status-ticker'+(cls?' '+cls:'');
+  set('ticker-txt',msg);
+  $('ticker-icon').textContent=cls==='running'?'🔴':'⏸';
+}
+
+/* ── ENGINE ── */
+const Engine={
+  freq(d){const f=new Array(10).fill(0);d.forEach(x=>f[x]++);return f},
+  patterns(digits){
+    if(digits.length<10)return{volatility:0,repetitions:0,total:0};
+    let rep=0,tot=0;
+    for(let len=2;len<=4;len++){
+      const seen={};
+      for(let i=0;i<=digits.length-len;i++){
+        const k=digits.slice(i,i+len).join(',');
+        seen[k]=(seen[k]||0)+1;
+      }
+      Object.values(seen).forEach(c=>{if(c>=2){rep+=c-1;tot++;}});
+    }
+    const r=digits.slice(-20),mean=r.reduce((a,b)=>a+b,0)/r.length;
+    const vol=Math.round(Math.sqrt(r.reduce((s,d)=>s+Math.pow(d-mean,2),0)/r.length)/9*1000)/10;
+    return{volatility:vol,repetitions:rep,total:tot};
+  },
+  predict(digits){
+    if(digits.length<5)return{digit:null,confidence:0,alternatives:[]};
+    const n=digits.length,sc=new Array(10).fill(0),f=this.freq(digits);
+    f.forEach((v,d)=>{sc[d]+=(v/n)*40});
+    digits.slice(-10).forEach((d,i)=>{sc[d]+=(i+1)*1.2});
+    const last=digits[n-1],bg=new Array(10).fill(0);
+    for(let i=0;i<n-1;i++)if(digits[i]===last)bg[digits[i+1]]++;
+    const bgT=bg.reduce((a,b)=>a+b,0);
+    if(bgT)bg.forEach((b,d)=>{sc[d]+=(b/bgT)*20});
+    if(n>=3){
+      const l1=digits[n-2],l2=digits[n-1],tg=new Array(10).fill(0);
+      for(let i=0;i<n-2;i++)if(digits[i]===l1&&digits[i+1]===l2)tg[digits[i+2]]++;
+      const tT=tg.reduce((a,b)=>a+b,0);
+      if(tT)tg.forEach((t,d)=>{sc[d]+=(t/tT)*15});
+    }
+    const tot=sc.reduce((a,b)=>a+b,0);
+    const rk=sc.map((s,d)=>({digit:d,conf:Math.round(s/tot*100)})).sort((a,b)=>b.conf-a.conf);
+    return{digit:rk[0].digit,confidence:Math.min(rk[0].conf,92),alternatives:rk.slice(1,4)};
+  },
+  rec(digit,market){
+    if(digit===null)return{label:'SKIP',cls:'rec-skip'};
+    if(market==='matches')return{label:'MATCHES '+digit,cls:'rec-buy'};
+    if(market==='differs')return{label:'DIFFERS '+digit,cls:'rec-buy'};
+    if(market==='over')   return{label:'OVER 5',cls:'rec-over'};
+    if(market==='under')  return{label:'UNDER 5',cls:'rec-under'};
+    const ev=S.digits.filter(x=>x%2===0).length,n=S.digits.length;
+    if(market==='even')return ev>n/2?{label:'EVEN',cls:'rec-buy'}:{label:'ODD',cls:'rec-odd'};
+    if(market==='odd') return ev<n/2?{label:'ODD',cls:'rec-odd'}:{label:'EVEN',cls:'rec-buy'};
+    return{label:'BUY',cls:'rec-buy'};
+  },
+};
+
+/* ── UI ── */
+const UI={
+  renderFreq(){
+    const{digits}=S;
+    if(!digits.length){
+      $('digit-grid').innerHTML='<div class="empty-msg">Waiting for live ticks...</div>';
+      $('sbar').style.display='none';return;
+    }
+    const f=Engine.freq(digits),n=digits.length;
+    const hot=f.indexOf(Math.max(...f));
+    $('digit-grid').innerHTML=f.map((c,i)=>{
+      const p=Math.round(c/n*100);
+      const cls=i===hot?'d-circle hot':i%2===0?'d-circle even':'d-circle odd';
+      return`<div class="${cls}"><span class="d-num">${i}</span><span class="d-pct">${p}%</span></div>`;
+    }).join('');
+    const hp=Math.round(f[hot]/n*100);
+    $('sbar').style.display='block';
+    $('sb-v').innerHTML=`${hot}<span class="sb-pct">(${hp}%)</span>`;
+    $('sb-f').style.width=hp+'%';
+  },
+  renderResults(res){
+    const{digit,confidence,alternatives,patterns,rec}=res;
+    $('results-panel').style.display='block';
+    set('rp-digit',digit!==null?digit:'—');
+    set('rp-conf',confidence+'%');
+    const re=$('rp-rec');re.textContent=rec.label;re.className='rp-rec '+rec.cls;
+    set('rp-vol',patterns.volatility+'%');
+    set('rp-rep',patterns.repetitions);
+    set('rp-tot',patterns.total);
+    $('rp-alts').innerHTML=alternatives.map(a=>`
+      <div class="rp-arow">
+        <span class="rp-ad">Digit ${a.digit}</span>
+        <div class="rp-abw"><div class="rp-ab" style="width:${Math.min(a.conf*3,100)}%"></div></div>
+        <span class="rp-ap">${a.conf}%</span>
+      </div>`).join('');
+    set('copy-lbl',digit!==null?digit:'?');
+    S.lastResult=res;
+  },
+  renderTape(){
+    const{digits}=S;
+    if(!digits.length){$('tape').innerHTML='<div class="empty-msg">Waiting for live ticks...</div>';return;}
+    $('tape').innerHTML=digits.slice(-40).map(d=>`<div class="tb ${d%2===0?'te':'to'}">${d}</div>`).join('');
+  },
+  updatePrice(price,digit){
+    const prev=S.prices[S.prices.length-2];
+    const pe=$('price-val');
+    pe.textContent=price.toFixed(5);
+    pe.className='price-val'+(prev&&price<prev?' down':'');
+    set('cur-d',digit);set('tick-n',S.ticks);
+  },
+};
+
+/* ── LOADER ── */
+const STEPS=['Collecting tick data...','Building frequency matrix...','Running bigram analysis...','Scanning n-gram patterns...','Computing confidence scores...','Generating recommendation...'];
+let stepT=null,stepI=0;
+function showLoader(){
+  const l=$('da-loader');l.className='da-loader show';void l.offsetWidth;l.classList.add('vis');
+  stepI=0;set('da-stp',STEPS[0]);
+  stepT=setInterval(()=>{stepI=(stepI+1)%STEPS.length;set('da-stp',STEPS[stepI]);},320);
+}
+function hideLoader(){
+  clearInterval(stepT);
+  const l=$('da-loader');l.classList.remove('vis');
+  setTimeout(()=>l.classList.remove('show'),300);
+}
+
+/* ── BOT ── */
+const Bot={
+  start(){
+    if(S.running)return;
+    S.running=true;
+    $('btn-start').classList.add('running');
+    this._connect();
+    this._timer();
+    toast('Bot started — connecting to '+S.symbol,'ok');
+  },
+  stop(){
+    S.running=false;
+    $('btn-start').classList.remove('running');
+    clearInterval(S.countdownId);S.countdownId=null;
+    S.runSec=0;S.nextSec=30;
+    if(S.ws){S.ws.close();S.ws=null;}
+    setLive('');setStatus('Stopped — press Start Analysis');
+    toast('Bot stopped','err');
+  },
+  deepNow(){
+    if(S.digits.length<10){toast('Need 10+ ticks. Start bot first.','err');return;}
+    this._deep();
+  },
+  copyDigit(){
+    const r=S.lastResult;
+    if(!r||r.digit===null){toast('No signal yet','err');return;}
+    navigator.clipboard.writeText(String(r.digit))
+      .then(()=>toast('Digit '+r.digit+' copied! Enter in Deriv ✓','ok'))
+      .catch(()=>toast('Digit: '+r.digit+' — enter in Deriv','ok'));
+  },
+  _connect(){
+    if(S.ws){S.ws.close();S.ws=null;}
+    setStatus('Connecting to '+S.symbol+'...','running');setLive('');
+    try{
+      const ws=new WebSocket(WS_URL);S.ws=ws;
+      ws.onopen=()=>{
+        setLive('on');setStatus('Running — streaming '+S.symbol,'running');
+        ws.send(JSON.stringify({ticks:S.symbol,subscribe:1}));
+      };
+      ws.onmessage=ev=>{
+        try{
+          const d=JSON.parse(ev.data);
+          if(d.error){setStatus(d.error.message,'err');setLive('err');return;}
+          if(d.tick){
+            const price=parseFloat(d.tick.quote);
+            const dstr=String(d.tick.quote);
+            const digit=parseInt(dstr[dstr.length-1],10);
+            if(!isNaN(digit)){
+              S.digits.push(digit);if(S.digits.length>MAX_DIGITS)S.digits.shift();
+              S.prices.push(price);if(S.prices.length>200)S.prices.shift();
+              S.ticks++;
+              UI.updatePrice(price,digit);UI.renderFreq();UI.renderTape();
+            }
+          }
+        }catch(_){}
+      };
+      ws.onerror=()=>{setStatus('Connection error','err');setLive('err');};
+      ws.onclose=()=>{if(S.running){setStatus('Reconnecting...','running');setTimeout(()=>{if(S.running)this._connect();},3000);}};
+    }catch(e){setStatus('WebSocket not supported','err');setLive('err');}
+  },
+  _timer(){
+    const getIv=()=>parseInt($('iv-sel').value||30);
+    S.nextSec=getIv();S.runSec=0;
+    const waitFirst=setInterval(()=>{
+      if(S.digits.length>=10){clearInterval(waitFirst);this._deep();}
+    },500);
+    S.countdownId=setInterval(()=>{
+      if(!S.running)return;
+      S.runSec++;S.nextSec--;
+      const m=String(Math.floor(S.runSec/60)).padStart(2,'0');
+      const sc=String(S.runSec%60).padStart(2,'0');
+      setStatus(`▶ Running ${m}:${sc} | Next signal in ${S.nextSec}s`,'running');
+      if(S.nextSec<=0){S.nextSec=getIv();this._deep();}
+    },1000);
+  },
+  _deep(){
+    showLoader();
+    setTimeout(()=>{
+      const patterns=Engine.patterns(S.digits);
+      const pred=Engine.predict(S.digits);
+      const market=$('mkt-sel').value;
+      const rec=Engine.rec(pred.digit,market);
+      const res={...pred,patterns,rec};
+      hideLoader();UI.renderResults(res);
+      toast('Signal: '+rec.label+' — Digit '+pred.digit+' ('+pred.confidence+'%)','ok');
+    },1800);
+  },
+};
+
+/* ── TRACKER ── */
+const Tracker={
+  trades:[],
+  log(result){
+    const stake=parseFloat($('stake').value)||1;
+    const payout=parseFloat($('payout').value)||0;
+    const pnl=result==='win'?payout-stake:-stake;
+    const rec=S.lastResult?.rec?.label||$('mkt-sel').value;
+    this.trades.push({result,stake,payout,pnl,market:rec,
+      time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+    this.render();
+  },
+  render(){
+    const n=this.trades.length,wins=this.trades.filter(t=>t.result==='win').length;
+    const pnl=this.trades.reduce((s,t)=>s+t.pnl,0);
+    let streak=0,cur=0;
+    this.trades.forEach(t=>{if(t.result==='win'){cur++;streak=Math.max(streak,cur);}else cur=0;});
+    set('tr-n',n);set('tr-w',n?Math.round(wins/n*100)+'%':'—');set('tr-s',streak);
+    const pe=$('tr-p');pe.textContent=(pnl>=0?'+':'')+pnl.toFixed(2);
+    pe.className='tmv '+(pnl>=0?'g':'r');
+    if(!n){$('tlog').innerHTML='<div class="empty-msg">No trades logged yet</div>';return;}
+    $('tlog').innerHTML=[...this.trades].reverse().map(t=>`
+      <div class="trow">
+        <span class="ttime">${t.time}</span>
+        <span class="tmkt">${t.market}</span>
+        <span class="tres ${t.result==='win'?'g':'r'}">${t.result.toUpperCase()}</span>
+        <span class="tpnl ${t.pnl>=0?'g':'r'}">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}</span>
+      </div>`).join('');
+  },
+};
+
+/* ── SYMBOL PICKER ── */
+document.querySelectorAll('#sym-strip .sym-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#sym-strip .sym-btn').forEach(b=>b.classList.remove('act'));
+    btn.classList.add('act');
+    S.symbol=btn.dataset.sym;S.digits=[];S.prices=[];S.ticks=0;
+    UI.renderFreq();UI.renderTape();
+    $('results-panel').style.display='none';
+    if(S.running)Bot._connect();
+  });
+});
+
+/* ── INIT ── */
+UI.renderFreq();UI.renderTape();
+console.log('%c◈ TONNIE\'S BLUEPRINT BOT — READY','color:#00e5a0;font-weight:bold;font-family:monospace;font-size:14px');
+</script>
+</body>
+</html>
